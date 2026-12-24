@@ -1,5 +1,5 @@
 from __future__ import annotations
-
+from app.services.material_ai import analyze_material_sync, is_material_ai_configured
 import base64
 import json
 import os
