@@ -260,3 +260,35 @@ async def download_thermal_artifact(analysis_id: str, filename: str) -> FileResp
         raise HTTPException(status_code=404, detail={"code": "ARTIFACT_NOT_FOUND", "message": "Heatmap not found."})
 
     return FileResponse(path=file_path, media_type="image/png", filename=safe_name)
+
+import asyncio
+import os
+from fastapi import File, Form, HTTPException, UploadFile
+from app.services.material_ai import analyze_material_sync, is_material_ai_configured
+
+
+@app.post("/api/v1/material/analyze")
+async def analyze_material_endpoint(
+    file: UploadFile = File(...),
+    hint: str = Form(default=""),
+):
+    if not is_material_ai_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="Material AI is not configured (missing NVIDIA_API_KEY or NVIDIA_MODEL).",
+        )
+
+    image_bytes = await file.read()
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="ملف الصورة المرفوع فارغ.")
+
+    max_bytes = int(os.getenv("MAX_UPLOAD_MB", "100")) * 1024 * 1024
+    if len(image_bytes) > max_bytes:
+        raise HTTPException(status_code=413, detail="حجم الصورة يتجاوز الحد المسموح به.")
+
+    try:
+        return await asyncio.to_thread(analyze_material_sync, image_bytes, hint)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
