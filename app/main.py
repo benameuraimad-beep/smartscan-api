@@ -108,7 +108,7 @@ async def create_reconstruction_job(request: Request) -> ReconstructionJobCreate
     form = await request.form()
     project_id = str(form.get("project_id") or "").strip()
 
-scan_id = str(form.get("scan_id") or "").strip()
+    scan_id = str(form.get("scan_id") or "").strip()
     quality_raw = str(form.get("quality") or "standard").strip().lower()
 
     if not project_id or not scan_id:
