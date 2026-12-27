@@ -278,7 +278,7 @@ async def analyze_material_endpoint(
     if not is_material_ai_configured():
         raise HTTPException(
             status_code=503,
-            detail="Material AI is not configured (missing NVIDIA_API_KEY or NVIDIA_MODEL).",
+            detail="Material AI is not configured (missing GEMINI_API_KEY).",
         )
 
     image_bytes = await file.read()
