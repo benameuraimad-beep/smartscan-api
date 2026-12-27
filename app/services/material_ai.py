@@ -11,8 +11,7 @@ from typing import Any
 from PIL import Image, ImageOps
 
 
-# قاعدة بيانات مرجعية قياسية (قيم نموذجية + نطاق min/max بوحدات SI)
-# المصدر المنهجي: القيم الهندسية الشائعة في مراجع الفيزياء وISO 10456 / ASHRAE
+# قاعدة بيانات هندسية مرجعية قياسية (قيم نموذجية + نطاق min/max بوحدات SI)
 MATERIALS_DB: dict[str, dict[str, Any]] = {
     "concrete_normal": {
         "name_ar": "خرسانة عادية",
@@ -22,7 +21,7 @@ MATERIALS_DB: dict[str, dict[str, Any]] = {
         "thermal_conductivity_w_mk": (1.70, 1.30, 2.10),
         "specific_heat_j_kgk": (880, 840, 1000),
         "emissivity": (0.90, 0.85, 0.95),
-        "notes_ar": "تختلف القيم حسب نسبة الرطوبة والتسليح؛ الخرسانة الخفيفة أقل كثافة وناقلية بكثير.",
+        "notes_ar": "تختلف القيم حسب نسبة الرطوبة والتسليح؛ الخرسانة الخفيفة أقل كثافة وناقلية.",
     },
     "brick_clay_solid": {
         "name_ar": "طوب طيني مصمت (أحمر)",
@@ -42,7 +41,7 @@ MATERIALS_DB: dict[str, dict[str, Any]] = {
         "thermal_conductivity_w_mk": (0.45, 0.30, 0.60),
         "specific_heat_j_kgk": (840, 800, 1000),
         "emissivity": (0.93, 0.88, 0.95),
-        "notes_ar": "الكثافة والناقلية مكافئتان للجدار ككل بسبب الفراغات الهوائية داخل الطوبة.",
+        "notes_ar": "الكثافة والناقلية مكافئتان للجدار بسبب الفراغات الهوائية داخل الطوبة.",
     },
     "cement_mortar": {
         "name_ar": "ملاط إسمنتي / لياسة",
@@ -92,7 +91,7 @@ MATERIALS_DB: dict[str, dict[str, Any]] = {
         "thermal_conductivity_w_mk": (50.0, 43.0, 60.0),
         "specific_heat_j_kgk": (470, 450, 500),
         "emissivity": (0.75, 0.20, 0.90),
-        "notes_ar": "الانبعاثية شديدة الحساسية لحالة السطح (المصقول منخفض جدًا، والصدئ/المطلي مرتفع).",
+        "notes_ar": "الانبعاثية شديدة الحساسية لحالة السطح (المصقول منخفض والصدئ/المطلي مرتفع).",
     },
     "stainless_steel_304": {
         "name_ar": "فولاذ مقاوم للصدأ (304)",
@@ -122,7 +121,7 @@ MATERIALS_DB: dict[str, dict[str, Any]] = {
         "thermal_conductivity_w_mk": (390.0, 350.0, 401.0),
         "specific_heat_j_kgk": (385, 380, 390),
         "emissivity": (0.15, 0.03, 0.85),
-        "notes_ar": "من أعلى المعادن ناقلية حرارية؛ الأكسدة السطحية ترفع الانبعاثية بشكل كبير.",
+        "notes_ar": "من أعلى المعادن ناقلية حرارية؛ الأكسدة السطحية ترفع الانبعاثية.",
     },
     "wood_pine": {
         "name_ar": "خشب صنوبر (خشب ليّن)",
@@ -132,7 +131,7 @@ MATERIALS_DB: dict[str, dict[str, Any]] = {
         "thermal_conductivity_w_mk": (0.13, 0.10, 0.16),
         "specific_heat_j_kgk": (1600, 1380, 2100),
         "emissivity": (0.90, 0.82, 0.95),
-        "notes_ar": "القيم باتجاه عمودي على الألياف؛ ترتفع الكثافة والسعة الحرارية مع زيادة الرطوبة.",
+        "notes_ar": "القيم عمودية على الألياف؛ ترتفع الكثافة والسعة الحرارية مع زيادة الرطوبة.",
     },
     "wood_oak": {
         "name_ar": "خشب بلوط (خشب صلب)",
@@ -152,7 +151,7 @@ MATERIALS_DB: dict[str, dict[str, Any]] = {
         "thermal_conductivity_w_mk": (1.00, 0.80, 1.10),
         "specific_heat_j_kgk": (750, 720, 840),
         "emissivity": (0.92, 0.85, 0.95),
-        "notes_ar": "الزجاج يعكس الأشعة تحت الحمراء بشدة عند الزوايا المائلة؛ تحقّق من الانعكاسات المحيطة.",
+        "notes_ar": "الزجاج يعكس الأشعة تحت الحمراء بشدة عند الزوايا المائلة.",
     },
     "eps_foam": {
         "name_ar": "بوليسترين ممدد عازل (EPS)",
@@ -190,25 +189,22 @@ ALLOWED_IDS_TEXT = ", ".join(list(MATERIALS_DB.keys()) + ["unknown"])
 
 SYSTEM_PROMPT = (
     "You are an engineering material visual classifier. "
-    "Do NOT output numeric material properties; ONLY classify the primary visible material "
-    f"into one exact material_id from this list: [{ALLOWED_IDS_TEXT}]. "
-    "Return ONLY valid JSON matching this exact schema with no extra text:\n"
+    "Classify the primary visible material in the image into ONE exact material_id "
+    f"from this list: [{ALLOWED_IDS_TEXT}]. "
+    "Return ONLY valid JSON matching this exact schema:\n"
     "{\n"
     '  "material_id": "string from allowed list",\n'
     '  "alternatives": ["up to 2 other possible material_id values"],\n'
     '  "confidence": 0.0,\n'
-    '  "surface_condition_ar": "وصف قصير لحالة السطح (جاف، رطب، مصقول، مطلي، صدئ...)",\n'
-    '  "visible_defects_ar": ["أي عيوب مرئية مثل تشققات أو رطوبة أو تآكل"],\n'
+    '  "surface_condition_ar": "وصف قصير لحالة السطح",\n'
+    '  "visible_defects_ar": ["عيوب مرئية إن وجدت"],\n'
     '  "visual_reasoning_ar": "سبب اختيار هذه المادة باختصار"\n'
     "}"
 )
 
 
 def is_material_ai_configured() -> bool:
-    return bool(
-        os.getenv("NVIDIA_API_KEY", "").strip()
-        and os.getenv("NVIDIA_MODEL", "").strip()
-    )
+    return bool(os.getenv("GEMINI_API_KEY", "").strip())
 
 
 def list_material_catalog() -> list[dict[str, str]]:
@@ -285,7 +281,7 @@ def _build_response(
             "data_source": data_source,
             "measurement_disclaimer_ar": (
                 "تعذّر مطابقة الصورة بمادة مؤكدة في قاعدة البيانات المرجعية. "
-                "يرجى إضافة وصف توضيحي أو اختيار المادة يدويًا من القائمة."
+                "يرجى إضافة وصف توضيحي أو اختيار المادة يدويًا."
             ),
         }
 
@@ -322,16 +318,8 @@ def _build_response(
     if has_vol and has_mass:
         measured_density = round(mass_kg / volume_m3, 2)
         density_source = "calculated_from_mass_and_volume"
-        density_metric = {
-            "label_ar": "الكثافة (محسوبة فعليًا)",
-            "symbol": "ρ",
-            "typical": measured_density,
-            "min": measured_density,
-            "max": measured_density,
-            "unit": "kg/m³",
-            "unit_ar": "كجم/م³",
-            "display": f"{measured_density:,.2f} kg/m³ (من m/V)",
-        }
+        density_metric["typical"] = measured_density
+        density_metric["display"] = f"{measured_density:,.2f} kg/m³ (من m/V)"
         estimated_mass_kg = round(mass_kg, 3)
         total_c_val = round(mass_kg * cp_typ, 1)
         total_heat_capacity = {
@@ -372,7 +360,6 @@ def _build_response(
         "material_name_en": entry["name_en"],
         "category": entry["category"],
         "confidence": round(max(0.0, min(1.0, float(confidence))), 2),
-        # الحقول المنظمة الجديدة بالوحدات الجاهزة للعرض
         "properties": {
             "density": density_metric,
             "thermal_conductivity": k_metric,
@@ -387,7 +374,6 @@ def _build_response(
             "measured_density_kg_m3": measured_density,
             "density_source": density_source,
         },
-        # توافق خلفي مع الحقول السابقة
         "density_kg_m3": {"typical": measured_density or d_typ, "min": d_min, "max": d_max, "unit": "kg/m³"},
         "thermal_conductivity_w_mk": {"typical": k_typ, "min": k_min, "max": k_max, "unit": "W/(m·K)"},
         "specific_heat_j_kgk": {"typical": cp_typ, "min": cp_min, "max": cp_max, "unit": "J/(kg·K)"},
@@ -401,20 +387,19 @@ def _build_response(
         "data_source": data_source,
         "measurement_disclaimer_ar": (
             "القيم مستخرجة من قاعدة بيانات هندسية مرجعية (ISO 10456 / ASHRAE) بناءً على تصنيف المادة "
-            "بصريًا، وليست قياسًا مخبريًا مباشرًا. أدخل الكتلة والحجم لحساب الكثافة الفعلية للجسم."
+            "بصريًا، وليست قياسًا مخبريًا مباشرًا."
         ),
     }
 
 
-def _prepare_image_data_url(image_bytes: bytes, max_dim: int = 1024) -> str:
+def _prepare_image_base64(image_bytes: bytes, max_dim: int = 1024) -> str:
     try:
         with Image.open(BytesIO(image_bytes)) as img:
             img = ImageOps.exif_transpose(img).convert("RGB")
             img.thumbnail((max_dim, max_dim))
             buffer = BytesIO()
             img.save(buffer, format="JPEG", quality=85)
-            encoded = base64.b64encode(buffer.getvalue()).decode("utf-8")
-            return f"data:image/jpeg;base64,{encoded}"
+            return base64.b64encode(buffer.getvalue()).decode("utf-8")
     except Exception as exc:
         raise ValueError(f"تعذّر قراءة الصورة المرفوعة: {exc}") from exc
 
@@ -469,51 +454,93 @@ def analyze_material_sync(
     if not image_bytes:
         raise ValueError("يجب إرفاق صورة أو اختيار material_override.")
 
-    api_key = os.getenv("NVIDIA_API_KEY", "").strip()
-    model = os.getenv("NVIDIA_MODEL", "").strip()
-    api_url = os.getenv(
-        "NVIDIA_API_URL",
-        "https://integrate.api.nvidia.com/v1/chat/completions",
-    ).strip()
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
 
-    if not api_key or not model:
-        raise RuntimeError("متغيّرات NVIDIA_API_KEY أو NVIDIA_MODEL غير مضبوطة على الخادم.")
+    if not api_key:
+        raise RuntimeError("متغيّر GEMINI_API_KEY غير مضبوط على الخادم.")
 
-    data_url = _prepare_image_data_url(image_bytes)
+    image_b64 = _prepare_image_base64(image_bytes)
 
     prompt_text = "Classify the primary visible material in this image."
     if user_hint.strip():
         prompt_text += f" User context: {user_hint.strip()}"
 
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     payload = {
-        "model": model,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
+        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "contents": [
             {
                 "role": "user",
-                "content": [
-                    {"type": "text", "text": prompt_text},
-                    {"type": "image_url", "image_url": {"url": data_url}},
+                "parts": [
+                    {"text": prompt_text},
+                    {"inlineData": {"mimeType": "image/jpeg", "data": image_b64}},
                 ],
-            },
+            }
         ],
-        "temperature": 0.1,
-        "max_tokens": 500,
+        "generationConfig": {
+            "temperature": 0.1,
+            "maxOutputTokens": 2048,
+            "responseMimeType": "application/json",
+        },
     }
 
     req = urllib.request.Request(
-        api_url,
+        url,
         data=json.dumps(payload).encode("utf-8"),
         headers={
-            "Authorization": f"Bearer {api_key}",
+            "x-goog-api-key": api_key,
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": "SmartScan3D/1.0",
         },
         method="POST",
     )
 
     try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Gemini API error ({exc.code}): {err_body[:400]}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"تعذّر الاتصال بخادم Gemini API: {exc.reason}") from exc
+
+    try:
+        parts = body["candidates"][0]["content"]["parts"]
+        content = "\n".join(
+            part.get("text", "")
+            for part in parts
+            if isinstance(part, dict) and not part.get("thought")
+        )
+    except (KeyError, IndexError, TypeError) as exc:
+        raise RuntimeError(f"صيغة استجابة غير متوقعة من Gemini API: {str(body)[:300]}") from exc
+
+    parsed = _extract_json_object(content)
+    material_id = str(parsed.get("material_id", "unknown"))
+    alternatives = parsed.get("alternatives", [])
+    if not isinstance(alternatives, list):
+        alternatives = []
+    defects = parsed.get("visible_defects_ar", [])
+    if not isinstance(defects, list):
+        defects = []
+
+    try:
+        confidence = float(parsed.get("confidence", 0.0))
+    except (TypeError, ValueError):
+        confidence = 0.0
+
+    return _build_response(
+        material_id=material_id,
+        confidence=confidence,
+        surface_condition_ar=str(parsed.get("surface_condition_ar", "")),
+        visible_defects_ar=[str(d) for d in defects],
+        visual_reasoning_ar=str(parsed.get("visual_reasoning_ar", "")),
+        alternatives=[str(a) for a in alternatives],
+        data_source="ai_classified_reference_db",
+        model_used=model,
+        volume_m3=volume_m3,
+        mass_kg=mass_kg,
+    )
         with urllib.request.urlopen(req, timeout=60) as resp:
             body = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
